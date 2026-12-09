@@ -20,7 +20,9 @@ import mindustry.world.meta.*;
 
 import static mindustry.Vars.*;
 
-public class HexBlock extends Block{
+import jqrmod.content.world.*;
+
+public class HexBlock extends FlipSafeBlock{
 	public TextureRegion top;
 	public TextureRegion top0;
 	public TextureRegion top1;
@@ -28,30 +30,11 @@ public class HexBlock extends Block{
 	public TextureRegion top3;
 	public boolean showMinimapColor = true;
 
-	public boolean diagonalSymmetryAxis = false;
-
-	public boolean asymmetrical = false;
-	public Block mirror;
-
 	@Override
 	public int minimapColor(Tile tile){
 		var build = (HexBuild)tile.build;
 		return build != null && showMinimapColor ? build.color : 0;
 	}
-
-	@Override
-    public void flipRotation(BuildPlan req, boolean x){
-			if (diagonalSymmetryAxis) {
-        req.rotation = planRotation(req.rotation ^ ((x ^ invertFlip) ? 3 : 1));
-				return;
-			}
-			if (asymmetrical) {
-        req.rotation = planRotation(req.rotation ^ (((x ^ invertFlip ^ ((req.rotation & 1) == 0))) ? 0 : 2));
-				req.block = mirror;
-				return;
-			}
-	    if (x ^ ((req.rotation & 1) == 1) ^ invertFlip) req.rotation = planRotation(req.rotation ^ 2);
-		}
 
 	public HexBlock(String name){
 		super(name);
@@ -59,7 +42,6 @@ public class HexBlock extends Block{
 		configurable = true;
 		saveConfig = true;
 		envEnabled = Env.any;
-		swapDiagonalPlacement = true;
 
 		config(Integer.class, (HexBuild tile, Integer value) -> tile.color = value);
 	}
@@ -84,22 +66,22 @@ public class HexBlock extends Block{
 					Draw.rect(top3, plan.drawx(), plan.drawy());
 					break;
 			}
-        } else {
-            Draw.rect(top, plan.drawx(), plan.drawy());
-        }
+		} else {
+			Draw.rect(top, plan.drawx(), plan.drawy());
+		}
 		Draw.color();
-    }
+	}
 
 	@Override
 	public void load(){
 		super.load();
-        top = Core.atlas.find(name + "-top");
+		top = Core.atlas.find(name + "-top");
 		top0 = Core.atlas.find(name + "-top0");
 		top1 = Core.atlas.find(name + "-top1");
 		top2 = Core.atlas.find(name + "-top2");
 		top3 = Core.atlas.find(name + "-top3");
 		uiIcon = top1;
-    }
+	}
 
 	public class HexBuild extends Building{
 		public int color = 0xffffff_ff;
@@ -110,21 +92,21 @@ public class HexBlock extends Block{
 				color = Tmp.c1.fromDouble(p1).rgba();
 			}
 
-            if(!headless){
-                renderer.minimap.update(tile);
-            }
+			if(!headless){
+				renderer.minimap.update(tile);
+			}
 			
 			super.control(type, p1, p2, p3, p4);
 		}
 
-        @Override
-        public void configured(Unit player, Object value){
-            super.configured(player, value);
+		@Override
+		public void configured(Unit player, Object value){
+			super.configured(player, value);
 
-            if(!headless){
-                renderer.minimap.update(tile);
-            }
-        }
+			if(!headless){
+				renderer.minimap.update(tile);
+			}
+		}
 
 		@Override
 		public double sense(LAccess sensor){
@@ -144,9 +126,9 @@ public class HexBlock extends Block{
 					case 2: Draw.rect(top2, x, y); break;
 					case 3: Draw.rect(top3, x, y); break;
 				}
-        	} else {
-                Draw.rect(top, x, y);
-            }
+			} else {
+				Draw.rect(top, x, y);
+			}
 			Draw.color();
 		}
 
