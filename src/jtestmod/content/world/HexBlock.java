@@ -1,6 +1,7 @@
 package jqrmod.content.world;
 
 import arc.Core;
+import arc.graphics.*;
 import arc.graphics.g2d.*;
 import arc.math.*;
 import arc.math.geom.*;
@@ -8,6 +9,7 @@ import arc.scene.ui.layout.*;
 import arc.struct.*;
 import arc.util.*;
 import arc.util.io.*;
+import mindustry.entities.units.*;
 import mindustry.gen.*;
 import mindustry.graphics.*;
 import mindustry.input.*;
@@ -15,146 +17,154 @@ import mindustry.logic.*;
 import mindustry.ui.*;
 import mindustry.world.*;
 import mindustry.world.meta.*;
-import jqrmod.content.world.LightBlockAdditive;
 
 import static mindustry.Vars.*;
 
-public class HexBlock extends Block{
-    public float brightness = 0.9f;
-    public float radius = 200f;
-    public TextureRegion topRegion;
+import jqrmod.content.world.*;
 
-    @Override
-    public void load(){
-    super.load();
-    topRegion = Core.atlas.find(name + "-top");
-    }
+public class HexBlock extends FlipSafeBlock{
+	public TextureRegion top;
+	public TextureRegion top0;
+	public TextureRegion top1;
+	public TextureRegion top2;
+	public TextureRegion top3;
+	public boolean showMinimapColor = true;
 
-    public HexBlock(String name){
-        super(name);
-        hasPower = true;
-        update = true;
-        configurable = true;
-        saveConfig = true;
-        envEnabled |= Env.space;
-        swapDiagonalPlacement = true;
+	@Override
+	public int minimapColor(Tile tile){
+		var build = (HexBuild)tile.build;
+		return build != null && showMinimapColor ? build.color : 0;
+	}
 
-        config(Integer.class, (HexBuild tile, Integer value) -> tile.color = value);
-    }
+	public HexBlock(String name){
+		super(name);
+		destructible = true;
+		configurable = true;
+		saveConfig = true;
+		envEnabled = Env.any;
 
-    @Override
-    public boolean canReplace(Block other){
-    return other instanceof LightBlockAdditive || super.canReplace(other);
-    }
+		config(Integer.class, (HexBuild tile, Integer value) -> tile.color = value);
+	}
+	
+	@Override
+	public void drawPlanConfig(BuildPlan plan, Eachable<BuildPlan> list){
+		super.drawPlanConfig(plan, list);
+		Draw.color(plan.config == null ? Color.white : (plan.config instanceof Integer i ? Tmp.c1.set(i) : Color.white));
 
-    @Override
-    public void init(){
-        lightRadius = radius*2.5f;
-        lightClipSize = Math.max(lightClipSize, lightRadius * 3f);
-        emitLight = true;
+		if (this.rotate) {
+			switch(plan.rotation){
+				case 0:
+					Draw.rect(top0, plan.drawx(), plan.drawy());
+					break;
+				case 1:
+					Draw.rect(top1, plan.drawx(), plan.drawy());
+					break;
+				case 2:
+					Draw.rect(top2, plan.drawx(), plan.drawy());
+					break;
+				case 3:
+					Draw.rect(top3, plan.drawx(), plan.drawy());
+					break;
+			}
+		} else {
+			Draw.rect(top, plan.drawx(), plan.drawy());
+		}
+		Draw.color();
+	}
 
-        super.init();
-    }
+	@Override
+	public void load(){
+		super.load();
+		top = Core.atlas.find(name + "-top");
+		top0 = Core.atlas.find(name + "-top0");
+		top1 = Core.atlas.find(name + "-top1");
+		top2 = Core.atlas.find(name + "-top2");
+		top3 = Core.atlas.find(name + "-top3");
+		uiIcon = top1;
+	}
 
-    @Override
-    public void drawPlace(int x, int y, int rotation, boolean valid){
-        super.drawPlace(x, y, rotation, valid);
+	public class HexBuild extends Building{
+		public int color = 0xffffff_ff;
 
-        Drawf.dashCircle(x * tilesize + offset, y * tilesize + offset, radius * 0.75f, Pal.placing);
-    }
+		@Override
+		public void control(LAccess type, double p1, double p2, double p3, double p4){
+			if(type == LAccess.color){
+				color = Tmp.c1.fromDouble(p1).rgba();
+			}
 
-    @Override
-    public void changePlacementPath(Seq<Point2> points, int rotation){
-        var placeRadius2 = Mathf.pow(radius * 0.7f / tilesize, 2f) * 3;
-        Placement.calculateNodes(points, this, rotation, (point, other) -> point.dst2(other) <= placeRadius2);
-    }
+			if(!headless){
+				renderer.minimap.update(tile);
+			}
+			
+			super.control(type, p1, p2, p3, p4);
+		}
 
-    @Override
-    public int minimapColor(Tile tile){
-        var build = (HexBuild)tile.build;
-        //make sure A is 255
-        return build == null ? 0 : build.color | 0xff;
-    }
+		@Override
+		public void configured(Unit player, Object value){
+			super.configured(player, value);
 
-    public class HexBuild extends Building{
-        public int color = Pal.accent.rgba();
-        public float smoothTime = 1f;
+			if(!headless){
+				renderer.minimap.update(tile);
+			}
+		}
 
-        @Override
-        public void configured(Unit player, Object value){
-            super.configured(player, value);
+		@Override
+		public double sense(LAccess sensor){
+			if(sensor == LAccess.color) return Tmp.c1.set(color).toDoubleBits();
+			return super.sense(sensor);
+		}
 
-            if(!headless) renderer.minimap.update(tile);
-        }
+		@Override
+		public void draw(){
+			super.draw();
+			if (top == null || top0 == null || top1 == null || top2 == null || top3 == null) load();
+			Draw.color(color);
+			if (rotate) {
+				switch(rotation){
+					case 0: Draw.rect(top0, x, y); break;
+					case 1: Draw.rect(top1, x, y); break;
+					case 2: Draw.rect(top2, x, y); break;
+					case 3: Draw.rect(top3, x, y); break;
+				}
+			} else {
+				Draw.rect(top, x, y);
+			}
+			Draw.color();
+		}
 
-        @Override
-        public void control(LAccess type, double p1, double p2, double p3, double p4){
-            if(type == LAccess.color){
-                color = Tmp.c1.fromDouble(p1).rgba8888();
+		@Override
+		public void buildConfiguration(Table table){
+			table.button(Icon.pencil, Styles.cleari, () -> {
+				ui.picker.show(Tmp.c1.set(color), true, res -> configure(res.rgba()));
+				deselect();
+			}).size(40f);
+		}
 
-                if(!headless) renderer.minimap.update(tile);
-            }
+		@Override
+		public boolean onConfigureBuildTapped(Building other){
+			if(this == other){
+				deselect();
+				return false;
+			}
 
-            super.control(type, p1, p2, p3, p4);
-        }
+			return true;
+		}
 
-        @Override
-        public double sense(LAccess sensor){
-            if(sensor == LAccess.color) return Tmp.c1.set(color).toDoubleBits();
-            return super.sense(sensor);
-        }
+		@Override
+		public Integer config(){
+			return color;
+		}
 
-        @Override
-        public void draw(){
-            super.draw();
-            Draw.color(Tmp.c1.set(color));
-            Draw.rect(topRegion, x, y);
-            Draw.color();
-        }
+		@Override
+		public void write(Writes write){
+			super.write(write);
+			write.i(color);
+		}
 
-        @Override
-        public void updateTile(){
-            smoothTime = Mathf.lerpDelta(smoothTime, timeScale, 0.1f);
-        }
-
-        @Override
-        public void buildConfiguration(Table table){
-            table.button(Icon.pencil, Styles.cleari, () -> {
-                ui.picker.show(Tmp.c1.set(color), true, res -> configure(res.rgba()));
-                deselect();
-            }).size(40f);
-        }
-
-        @Override
-        public boolean onConfigureBuildTapped(Building other){
-            if(this == other){
-                deselect();
-                return false;
-            }
-
-            return true;
-        }
-
-        @Override
-        public void drawLight(){
-            Drawf.light(x, y, lightRadius * Math.min(smoothTime, 2f), Tmp.c1.set(color), brightness * efficiency);
-        }
-
-        @Override
-        public Integer config(){
-            return color;
-        }
-
-        @Override
-        public void write(Writes write){
-            super.write(write);
-            write.i(color);
-        }
-
-        @Override
-        public void read(Reads read, byte revision){
-            super.read(read, revision);
-            color = read.i();
-        }
-    }
+		@Override
+		public void read(Reads read, byte revision){
+			super.read(read, revision);
+			color = read.i();
+		}
+	}
 }
