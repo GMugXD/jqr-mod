@@ -1,8 +1,7 @@
 package jqrmod;
 
 import arc.util.Log;
-import jqrmod.content.world.HexBlock;
-import jqrmod.content.world.LightBlockAdditive;
+import jqrmod.content.world.*;
 import mindustry.mod.ClassMap;
 import mindustry.mod.Mod;
 
@@ -18,6 +17,10 @@ public class JQrmod extends Mod {
         ClassMap.classes.put(
             "HexBlock",
             HexBlock.class
+        );
+        ClassMap.classes.put(
+            "PageMessageBlock",
+            PageMessageBlock.class
         );
     }
 
