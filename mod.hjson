@@ -18,7 +18,7 @@ description: "The java module for qr-mod that adds in java stuff. Required as a 
 version: 1
 
 #the minimum game build required to run this mod
-minGameVersion: 154
+minGameVersion: 160
 
 #this is a java mod
 java: true
